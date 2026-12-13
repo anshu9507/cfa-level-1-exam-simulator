@@ -15,9 +15,15 @@ const primary = "rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white disab
 function readProgress(): Progress {
   try {
     const raw = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    return Object.fromEntries(Object.entries(raw).filter(([, entry]) =>
-      entry && typeof entry === "object" && "correct" in entry && typeof entry.correct === "boolean"
-      && "attempts" in entry && Number.isSafeInteger(entry.attempts)));
+    const valid: Progress = {};
+    for (const [id, entry] of Object.entries(raw)) {
+      if (!id.startsWith("q:") || !entry || typeof entry !== "object") continue;
+      if (!("correct" in entry) || typeof entry.correct !== "boolean") continue;
+      if (!("attempts" in entry) || typeof entry.attempts !== "number") continue;
+      if (!Number.isSafeInteger(entry.attempts) || entry.attempts < 1) continue;
+      valid[id] = { correct: entry.correct, attempts: entry.attempts };
+    }
+    return valid;
   } catch {
     return {};
   }
