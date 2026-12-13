@@ -1,3 +1,4 @@
+import { numericalCase, ethicsCase } from "./numericalCases.ts";
 import { studyNotes } from "./concepts.ts";
 import { EXAM_RULES, MOCK_IDS, TOPIC_NAMES } from "../types/exam.ts";
 import type {
@@ -135,8 +136,8 @@ function conceptItem(module: Module, slot: number): Item {
     : `Which concept best describes ${first.clue}?`;
   const choices = pair ? [
     [first.term + " / " + second.term, steps.join(" ")],
-    [(slot % 3 ? second.term : first.term) + " / " + others[0].term, "The second match fails. " + explain(others[0])],
-    [others[1].term + " / " + (slot % 2 ? first.term : others[0].term), "The first match fails. " + explain(others[1])],
+    [others[0].term + " / " + others[1].term, explain(others[0]) + " " + explain(others[1])],
+    [others[2].term + " / " + others[3].term, explain(others[2]) + " " + explain(others[3])],
   ] : [first, ...others.slice(0, 2)].map(f => [reverse ? f.clue : f.term, explain(f)]);
   const [a, b, c] = shuffled(choices, seed * 31);
   const question = {
@@ -216,12 +217,73 @@ export function generateChapterTests(bank: readonly (Question & { readonly chapt
   return { year: 2026, topics: Object.fromEntries(entries) as Curriculum["topics"] };
 }
 
-/** Simulator allocations for the custom four-topic / six-topic split. */
+/** 2026 allocation. Each session totals 90 and each topic lies inside its range. */
 export const MOCK_COUNTS = {
-  ethics: 28, quant: 20, economics: 16, fsa: 26,
-  "corporate-issuers": 14, equity: 20, "fixed-income": 20,
-  derivatives: 10, alternatives: 12, "portfolio-management": 14,
+  ethics: 30, quant: 13, economics: 12, fsa: 22, "corporate-issuers": 13,
+  equity: 22, "fixed-income": 22, derivatives: 11, alternatives: 17, "portfolio-management": 18,
 } as const satisfies Record<TopicId, number>;
+
+// Mock forms have their own case data and combinations, separate from chapter drills.
+function assessment(topic: TopicId, form: number, position: number, chapters: Module[]): Item {
+  const id: QuestionId = `q:${topic}:exam-${form + 1}-${position + 1}`;
+  const seed = 5107 * (form + 1) + 257 * position + chapters[0].number;
+  let module: Module;
+  let stem: string;
+  let difficulty: TaggedQuestion["difficulty"];
+  let choices: (readonly [string, string])[];
+  let reasons: string[];
+  if (topic === "ethics") {
+    const decision = ethicsCase(form, position);
+    module = modules[decision.number - 1];
+    stem = decision.stem;
+    difficulty = "medium";
+    choices = decision.choices;
+    reasons = decision.reasons;
+  } else if (position < 4) {
+    const [number, prompt, method, answer, wrong, why, other, reason] = numericalCase(topic, position, form);
+    module = modules[number - 1];
+    stem = prompt + " Choose the closest value.";
+    difficulty = "hard";
+    const show = (x: number) => x.toFixed(3);
+    choices = [[show(answer), method], [show(wrong), why], [show(other), reason]];
+    reasons = [method, "Using the stated inputs gives " + show(answer) + " after rounding."];
+  } else {
+    const serial = form * (MOCK_COUNTS[topic] - 4) + position - 4;
+    module = chapters[serial % chapters.length];
+    const round = Math.floor(serial / chapters.length);
+    const { facts, chapter } = module;
+    const offset = round % 8;
+    const stride = 1 + Math.floor(round / 8);
+    const a = facts[offset], b = facts[(offset + stride) % 8];
+    const remaining = shuffled(facts.filter(f => f !== a && f !== b), seed);
+    const [c, d, e, f] = remaining;
+    const explain = (x: typeof a) => x.term + " describes " + x.clue + ".";
+    if (position % 3 === 0) {
+      // Correct the mislabel, without offering the erroneous label as an answer.
+      stem = `A trainee studying ${chapter.toLowerCase()} labels “${a.clue}” as “${b.term}”. Which replacement is most accurate?`;
+      difficulty = "easy";
+      choices = [a, c, d].map(x => [x.term, explain(x)]);
+      reasons = [explain(b), explain(a)];
+    } else {
+      stem = `Review two entries in an analyst’s notes on ${chapter.toLowerCase()}. I — ${a.term}. II — ${b.term}. Which descriptions apply respectively?`;
+      difficulty = "medium";
+      choices = [[a, b], [c, d], [e, f]].map(([x,y]) => [x.clue + " / " + y.clue, explain(x) + " " + explain(y)]);
+      reasons = [explain(a), explain(b)];
+    }
+  }
+  if (module.topic !== topic || new Set(choices.map(x => x[0])).size !== 3)
+    throw new Error("Invalid assessment item " + id);
+  const [a,b,c] = shuffled(choices, seed * 37);
+  const question = {
+    id, sourceId: id, variant: form, chapter: module.chapter, topicId: topic,
+    moduleId: module.moduleId, difficulty, stem, options: { A: a[0], B: b[0], C: c[0] },
+  } as TaggedQuestion;
+  return { question, solution: {
+    questionId: id, keyRule: module.chapter, correctOption: a === choices[0] ? "A" : b === choices[0] ? "B" : "C",
+    steps: nonEmpty(reasons), explanation: reasons.join(" "),
+    optionExplanations: { A: a[1], B: b[1], C: c[1] },
+  }};
+}
 
 function hasSessionLength<S extends SessionNumber>(
   ids: readonly QuestionId<SessionTopic<S>>[],
@@ -234,18 +296,9 @@ function makeSession<S extends SessionNumber>(
 ): MockSession<S> {
   const ids: QuestionId<SessionTopic<S>>[] = [];
   for (const topic of EXAM_RULES.topics[session]) {
-    const indices = templates.flatMap((t, i) => t.topic === topic ? [i] : []);
     const chapters = modules.filter(m => m.topic === topic);
-    const count = MOCK_COUNTS[topic];
-    // Ethics needs 120 extra cases beyond its 160 concept drills across ten forms.
-    const cases = topic === "ethics" ? 12 : Math.ceil(count / 3);
-    const slots = shuffled(Array.from({ length: 32 }, (_, i) => i), 301);
-    for (let j = 0; j < count; j++) {
-      const offset = mockIndex * (count - cases) + j - cases;
-      const caseOffset = mockIndex * cases + j;
-      const item = j < cases
-        ? workedCase(indices[caseOffset % indices.length], Math.floor(caseOffset / indices.length))
-        : conceptItem(chapters[offset % chapters.length], slots[Math.floor(offset / chapters.length)]);
+    for (let j = 0; j < MOCK_COUNTS[topic]; j++) {
+      const item = assessment(topic, mockIndex, j, chapters);
       if (item.question.topicId !== topic) throw new Error("Session topic mismatch.");
       items.push(item);
       ids.push(item.question.id as QuestionId<SessionTopic<S>>);
@@ -261,7 +314,7 @@ function makeSession<S extends SessionNumber>(
   };
 }
 
-export const releaseVersion = "2026.practice.3";
+export const releaseVersion = "2026.practice.4";
 
 function assembleMock<M extends MockId>(id: M, items: Item[]): MockExam<M> {
   const index = MOCK_IDS.indexOf(id);

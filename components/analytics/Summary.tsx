@@ -27,8 +27,8 @@ export function Summary({ report }: { report: Report }) {
       icon={<TrendingUp size={18}/>}
       note={`${overall.answered} attempted · ${overall.skipped} skipped`}
     >{pct(overall.accuracy)}</Metric>
-    <Metric title="Simulated percentile" icon={<Medal size={18}/>} note="Illustrative score model">
-      {report.percentile}<span className="text-base text-slate-500"> / 100</span>
+    <Metric title="Completion" icon={<Medal size={18}/>} note={overall.answered + " of " + overall.total + " answered"}>
+      {pct(100 * overall.answered / overall.total)}
     </Metric>
     <Metric
       title="Time taken"
@@ -40,7 +40,7 @@ export function Summary({ report }: { report: Report }) {
     <Metric
       title="Practice result"
       icon={<Flag size={18}/>}
-      note={gap > 0 ? `${gap} more correct to reach 70%` : `${-gap} above the ${report.targetCount}-answer target`}
+      note={overall.insufficient ? "At least five answers needed" : gap > 0 ? `${gap} more correct to reach 70%` : `${-gap} above the ${report.targetCount}-answer target`}
     >
       <span
         className={`block text-xl ${report.band === "Pass" ? "text-teal-700" : report.band === "Borderline" ? "text-amber-700" : "text-rose-700"}`}

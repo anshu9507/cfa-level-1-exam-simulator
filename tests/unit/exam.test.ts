@@ -1,3 +1,5 @@
+import { cashFlowValue, internalRate } from "../../lib/calculator.ts";
+import { WEIGHTS } from "../../lib/analytics.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { modules, practiceBank, pickSet, generateMockExams, generateMockForm } from "../../data/mockQuestions.ts";
@@ -160,4 +162,36 @@ test("all modules have complete distinct practice items and favor unseen questio
 test("mock prompts differ across the entire series", () => {
   const { questions } = generateMockExams();
   assert.equal(new Set(questions.map(q => q.stem + JSON.stringify(q.exhibits))).size, 1800);
+});
+
+test("practice and mocks do not share prompts or IDs and every form follows 2026 weights", () => {
+  const bank = modules.flatMap(practiceBank);
+  const prompts = new Set(bank.map(i => i.question.stem));
+  const ids = new Set(bank.map(i => i.question.id));
+  const mixes = new Set<string>();
+  for (const id of MOCK_IDS) {
+    const { exam, questions } = generateMockForm(id);
+    mixes.add(["easy","medium","hard"].map(d => questions.filter(q => q.difficulty === d).length).join(","));
+    for (const q of questions) {
+      assert.ok(!prompts.has(q.stem) && !ids.has(q.id));
+      assert.equal(new Set(Object.values(q.options)).size,3);
+      assert.ok(!Object.values(q.options).some(v => /NaN|Infinity/.test(v)));
+      const first = exam.sessions[0].questionIds.some(key => key === q.id);
+      assert.equal(first, ["ethics","economics","quant","fsa","corporate-issuers"].includes(q.topicId));
+    }
+    for (const [topic,[min,max]] of Object.entries(WEIGHTS)) {
+      const weight = questions.filter(q => q.topicId === topic).length / 1.8;
+      assert.ok(weight >= min && weight <= max);
+    }
+  }
+  assert.equal(mixes.size,1);
+  for (const {question} of bank.filter(i => i.question.stem.startsWith("Match these"))) {
+    assert.equal(new Set(Object.values(question.options).flatMap(choice => choice.split(" / "))).size,6);
+  }
+});
+
+test("cash flow worksheets reproduce known values and reject ambiguous IRR", () => {
+  assert.ok(Math.abs(cashFlowValue([-100,110],0.1)) < 1e-9);
+  assert.ok(Math.abs(internalRate([-100,0,121])-0.1) < 1e-9);
+  assert.throws(() => internalRate([-100,250,-120]));
 });

@@ -68,3 +68,25 @@ test("an incorrect drill can be retried until solved", async ({ page }) => {
   await submit(right);
   await expect(page.getByText("No mistakes to retry yet.")).toBeVisible();
 });
+
+test("practice keeps the original order, notes, flags and choices after reload", async ({ page }) => {
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("Return statistics");
+  await page.getByRole("button", {name:"Timed",exact:true}).click();
+  await page.getByRole("button",{name:"Next",exact:true}).click();
+  const stem = await page.locator(".cb-stem").innerText();
+  await page.getByRole("radio").first().check();
+  await page.getByText("Flag for Review",{exact:true}).click();
+  await page.getByLabel("Strike through option B").click();
+  await page.getByRole("button",{name:"Scratchpad"}).click();
+  await page.getByLabel("Practice notes").fill("review the denominator");
+  await page.reload();
+  await page.getByText("Resume practice",{exact:true}).click();
+  await expect(page.locator(".cb-stem")).toHaveText(stem);
+  await expect(page.getByRole("radio").first()).toBeChecked();
+  await expect(page.getByLabel("Restore option B")).toBeVisible();
+  await expect(page.getByText("Flagged for Review",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Scratchpad"}).click();
+  await expect(page.getByLabel("Practice notes")).toHaveValue("review the denominator");
+});

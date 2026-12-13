@@ -104,3 +104,25 @@ export function solveTVM(fields: Inputs, target: Field): number {
   if (!Number.isFinite(result)) throw new Error("No finite solution. Check your inputs.");
   return result;
 }
+
+// Cash flows use equal intervals with the first amount at time zero.
+export function cashFlowValue(flows: number[], rate: number) {
+  if (flows.length < 2 || flows.some(x => !Number.isFinite(x)) || rate <= -1 || !Number.isFinite(rate))
+    throw Error("Enter at least two cash flows and a rate above −100%.");
+  return flows.reduceRight((pv, amount) => pv / (1 + rate) + amount, 0);
+}
+
+export function internalRate(flows: number[]) {
+  const signs = flows.filter(Boolean).map(Math.sign);
+  if (signs.filter((s, i) => i && signs[i - 1] !== s).length !== 1)
+    throw Error("IRR requires exactly one change of cash flow sign.");
+  let low = -0.9999, high = 100;
+  const direction = Math.sign(cashFlowValue(flows,low));
+  if (direction === Math.sign(cashFlowValue(flows,high))) throw Error("IRR outside the supported range.");
+  for (let i = 0; i < 100; i++) {
+    const mid = (low + high) / 2;
+    if (Math.sign(cashFlowValue(flows,mid)) === direction) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}

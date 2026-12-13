@@ -49,7 +49,7 @@ The clock uses absolute deadlines, so it keeps running if the tab closes. Indivi
 - Score divides correct answers by all assigned questions. Accuracy divides them by attempted questions.
 - An incorrect answer taking more than 90 seconds is a time trap. Flagged conversion measures how many flagged questions were answered correctly.
 - Priority chapters fall below 60% accuracy. The report sorts them by the midpoint of the topic weight range. Strong chapters require more than 75% accuracy, at least 80% coverage and an average pace of 90 seconds or faster.
-- The 70% target is a study benchmark. The percentile comes from an illustrative distribution. Neither predicts an official result.
+- The 70% target is a study benchmark. Completion is shown separately from accuracy. At least five answers are needed for a topic or chapter rating. The result is not an official prediction.
 
 ## Code map
 
@@ -92,7 +92,15 @@ Chapter practice covers 93 modules in the 2026 outline. Each module has eight co
 
 Choose a difficulty, set size and timing. Smaller pools use all available matches. Unseen questions come first. Submitted answers update chapter progress on this device. Use **Mistakes only** to retry missed questions. A correct retry clears that question. Skips leave progress unchanged.
 
-The ten mocks draw 1,800 distinct prompts from overlapping study material. Similar concepts and calculation methods recur. The four-topic and six-topic session split is a custom study format. The new mock version starts fresh so prior answers are never scored against changed content.
+The ten mocks use 1,800 distinct prompts with no exact matches in practice. The 2026 allocation places Corporate Issuers in Session 1. The series includes 36 calculation families, paired professional decisions and conceptual checks. The same ideas and cases recur. Difficulty labels are design estimates and have not been calibrated against candidate results. Questions have not been independently reviewed by CFA Institute.
+
+### Study workflow
+
+Choose one or several chapters, enable optional instant feedback for untimed practice, or open a mock after reviewing the timing instructions. Chapter sets autosave locally, including the original deadline. Use **Resume practice** to continue. The study record includes score trends, prior solutions and bookmarks. Earlier mock versions retain read-only summaries where available.
+
+Export a JSON backup before clearing browser data. It includes private notes and answers. Import adds missing records without overwriting existing keys. Keep the file private. Use one tab per attempt.
+
+The calculator includes TVM, cash-flow NPV and conventional IRR, bond price and yield on a coupon date, and sample statistics. In the report, select a retry group to start a new untimed set.
 
 To change a question, edit its template in `data/topics/`, keeping each choice paired with its explanation. The demo uses the final ten templates, one per topic. Keep these together when extending the bank. Bump `releaseVersion` whenever answers or ordering change so previous attempts retain a distinct storage key.
 

@@ -1,3 +1,6 @@
+import { Modal } from "./exam/Modal";
+import { CalculatorPanel } from "./exam/CalculatorPanel";
+import { bookmarks, bookmarkKey, progressKey, saveSet, type RecordData } from "./studyStorage";
 import { TOPIC_NAMES } from "../types/exam";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { modules, pickSet, practiceBank, releaseVersion, type Progress } from "../data/mockQuestions";
@@ -8,7 +11,7 @@ import { QuestionPanel } from "./exam/QuestionPanel";
 import AnalyticsDashboard from "./AnalyticsDashboard";
 
 type SetItems = ReturnType<typeof practiceBank>;
-const storageKey = "exam-lab:chapter:v1";
+const storageKey = progressKey;
 const control = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const primary = "rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-40";
 
@@ -29,11 +32,13 @@ function readProgress(): Progress {
   }
 }
 
-export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean) => void }) {
+export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean, guided?: boolean) => void }) {
   const [level, setLevel] = useState("mixed");
+  const [chosen, setChosen] = useState<number[]>([]);
+  const [guided, setGuided] = useState(false);
   const [limit, setLimit] = useState(10);
   const [progress] = useState(readProgress);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("chapter") ?? "");
   const [mistakes, setMistakes] = useState(false);
   const groups = useMemo(() => modules.map(module => {
     const bank = practiceBank(module);
@@ -44,12 +49,14 @@ export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean
   const rows = groups.filter(({ module, missed }) =>
     (!mistakes || missed.length > 0) &&
     (module.chapter + " " + TOPIC_NAMES[module.topic]).toLowerCase().includes(search.trim().toLowerCase()));
+  const combined = groups.filter(g => chosen.includes(g.module.number)).flatMap(group =>
+    (mistakes ? group.missed : group.bank).filter(i => level === "mixed" || i.question.difficulty === level));
   const wrong = groups.reduce((sum, group) => sum + group.missed.length, 0);
 
   return <section>
     <h2 className="text-xl font-semibold">Chapter practice</h2>
     <p className="my-2 text-slate-600">93 chapters · 3,216 generated questions. Start with new questions first.
-      Timed sets allow 90 seconds per question. Progress saves on submission in this browser.</p>
+      Timed sets allow 90 seconds per question. Your answers and notes save in this browser as you work.</p>
     <div className="my-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
       <label className="grid flex-1 gap-1 text-sm">Find a chapter
         <input className={control} type="search" placeholder="Search topics or chapters" value={search}
@@ -70,8 +77,20 @@ export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean
         <input type="checkbox" checked={mistakes} onChange={e => setMistakes(e.target.checked)}/>
         Mistakes only ({wrong})
       </label>
+      <label className="flex items-center gap-2 py-2 text-sm">
+        <input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)}/>
+        Instant feedback (untimed)
+      </label>
     </div>
-    <p className="text-sm text-slate-600">Sets use up to the requested count. Easy drills use clues, medium drills ask for definitions and hard drills pair two cases. Some chapters also include worked scenarios.</p>
+    {chosen.length > 0 && <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-slate-900 p-3 text-white">
+      <span>{chosen.length} selected · {combined.length} available</span>
+      {[false,true].map(t => <button key={String(t)} disabled={!combined.length} className={primary}
+        onClick={() => start(pickSet(combined, progress, limit || combined.length, Date.now()), t, guided && !t)}>
+        {t ? "Timed mix" : "Study mix"} · {Math.min(combined.length,limit || combined.length)}
+      </button>)}
+      <button className="underline" onClick={() => setChosen([])}>Clear selection</button>
+    </div>}
+    <p className="text-sm text-slate-600">Select chapters to mix them or start any single chapter below. Sets use up to the requested count. Easy drills use clues, medium drills ask for definitions and hard drills pair two cases. Some chapters also include worked scenarios.</p>
     {!rows.length && <p className="py-5">{mistakes && !wrong ? "No mistakes to retry yet." : "No matching chapters. Try clearing the filters."}</p>}
     {Object.entries(TOPIC_NAMES).map(([topic, title]) => {
       const chapters = rows.filter(row => row.module.topic === topic);
@@ -83,11 +102,15 @@ export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean
           const pool = (mistakes ? missed : bank).filter(({ question }) => level === "mixed" || question.difficulty === level);
           const size = Math.min(limit || pool.length, pool.length);
           function launch(timed: boolean) {
-            start(pickSet(pool, progress, size, Date.now()), timed);
+            start(pickSet(pool, progress, size, Date.now()), timed, guided && !timed);
           }
           return <div key={module.moduleId} className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div className="mr-auto">
-              <h3 className="font-semibold">{module.chapter}</h3>
+              <label className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" checked={chosen.includes(module.number)}
+                  onChange={e => setChosen(e.target.checked ? [...chosen,module.number] : chosen.filter(n => n !== module.number))}/>
+                {module.chapter}
+              </label>
               <p className="text-sm text-slate-600">{seen.length}/{bank.length} attempted · {seen.length - missed.length} correct · {missed.length} to retry</p>
               <progress className="h-2 accent-teal-700" aria-label="Chapter coverage" value={seen.length} max={bank.length}/>
             </div>
@@ -101,16 +124,26 @@ export function ChapterMenu({ start }: { start: (items: SetItems, timed: boolean
   </section>;
 }
 
-export default function ChapterPractice({ items, timed }: { items: SetItems; timed: boolean }) {
-  const [index, setIndex] = useState(0);
-  const [startedAt] = useState(Date.now);
-  const [now, setNow] = useState(startedAt);
-  const [finished, setFinished] = useState(false);
+export default function ChapterPractice({ items, timed, saved, guided = false }: {
+  items: SetItems; timed: boolean; saved?: RecordData; guided?: boolean;
+}) {
+  const [index, setIndex] = useState(saved?.index ?? 0);
+  const [startedAt] = useState(() => saved?.startedAt ?? Date.now());
+  const [now, setNow] = useState(() => saved?.endedAt ?? Date.now());
+  const [finished, setFinished] = useState(!!saved?.endedAt);
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [tool, setTool] = useState("");
+  const [notes, setNotes] = useState(saved?.notes ?? "");
+  const [marks, setMarks] = useState(bookmarks);
+  const [revealed, setRevealed] = useState(saved?.revealed ?? []);
   const [responses, setResponses] = useState<Record<string, QuestionResponse>>(() =>
-    Object.fromEntries(items.map(({ question }, i) => [question.id, { ...EMPTY, visitCount: i ? 0 : 1 }])));
-  const lastTick = useRef(startedAt);
+    saved?.responses ?? Object.fromEntries(items.map(({ question }, i) =>
+      [question.id, { ...EMPTY, visitCount: i ? 0 : 1 }])));
+  const lastTick = useRef(now);
+  const title = useMemo(() => new Set(items.map(i => i.question.moduleId)).size > 1
+    ? "Mixed practice" : items[0].question.chapter, [items]);
+  const ids = useMemo(() => items.map(i => i.question.id), [items]);
   const deadline = timed ? startedAt + items.length * 90_000 : Infinity;
   const { question } = items[index];
   const current = question.id;
@@ -140,24 +173,23 @@ export default function ChapterPractice({ items, timed }: { items: SetItems; tim
     };
   }, [deadline, finished, current]);
 
-  const saved = useRef(false);
+  const checkpoint = useRef("");
   useEffect(() => {
-    if (!finished || saved.current) return;
-    saved.current = true;
-    const progress = readProgress();
-    for (const { question, solution } of items) {
-      const selected = responses[question.id].selectedOption;
-      if (selected) progress[question.id] = {
-        correct: selected === solution.correctOption,
-        attempts: (progress[question.id]?.attempts ?? 0) + 1,
-      };
-    }
-    try { localStorage.setItem(storageKey, JSON.stringify(progress)); }
-    catch { setSaveFailed(true); }
-    window.scrollTo(0, 0);
-  }, [finished, items, responses]);
+    if (saved?.endedAt) return;
+    // Save changes immediately. Throttle time-only checkpoints to five seconds.
+    const marker = [index, responses[current].lastChangedAtMs, answered, notes, finished,
+      responses[current].flagged, responses[current].eliminatedOptions.join(), revealed.length, Math.floor(now / 5000)].join("|");
+    if (checkpoint.current === marker) return;
+    checkpoint.current = marker;
+    try {
+      saveSet({ startedAt, title, ids, index, timed, notes, responses, updatedAt: now,
+        guided, revealed, endedAt: finished ? now : undefined }, items);
+    } catch { setSaveFailed(true); }
+    if (finished) window.scrollTo(0,0);
+  }, [index, responses, current, answered, notes, finished, now, startedAt, title, ids, timed, items, saved, guided, revealed]);
 
   function dispatch(action: Action) {
+    if (revealed.includes(current) && (action.type === "choose" || action.type === "strike")) return;
     const instant = Math.min(Date.now(), deadline);
     const elapsed = Math.max(0, instant - lastTick.current);
     lastTick.current = instant;
@@ -194,21 +226,41 @@ export default function ChapterPractice({ items, timed }: { items: SetItems; tim
     } as unknown as PracticeAttempt;
     return <>
       {saveFailed && <p role="alert">Storage unavailable. This result was not saved.</p>}
-      <AnalyticsDashboard title={question.chapter} attempt={attempt}
+      <AnalyticsDashboard title={title} attempt={attempt}
         questions={items.map(item => item.question)} solutions={items.map(item => item.solution)}/>
     </>;
   }
 
   function visit(i: number) { dispatch({ type: "visit", id: items[i].question.id }); }
   return <main className="cfa-cbt min-h-screen bg-slate-100">
-    <header>
-      <a className="underline" href="?">All tests</a>
+    <header className="sticky top-0 z-20">
+      <a className="underline" href="?">Save &amp; exit</a>
       <span>{question.chapter}</span>
-      <strong role="timer">{timed ? clock(Math.ceil((deadline - now) / 1000)) : "Untimed"}</strong>
+      <strong role="timer">{timed ? clock(Math.max(0, Math.ceil((deadline - now) / 1000))) : "Untimed"}</strong>
     </header>
     <div className="mx-auto max-w-4xl p-5">
       <p className="mb-3 capitalize">{question.difficulty} · {answered}/{items.length} answered</p>
+      {saveFailed && <p role="alert">Storage unavailable. Keep this page open.</p>}
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button onClick={() => setTool("calc")}>Calculator</button>
+        <button onClick={() => setTool("pad")}>Scratchpad</button>
+        <button aria-pressed={marks.includes(current)} onClick={() => {
+          const next = marks.includes(current) ? marks.filter(id => id !== current) : [...marks,current];
+          try { localStorage.setItem(bookmarkKey, JSON.stringify(next)); setMarks(next); }
+          catch { setSaveFailed(true); }
+        }}>{marks.includes(current) ? "Bookmarked" : "Bookmark"}</button>
+      </div>
+      <Modal title="Calculator" open={tool === "calc"} close={() => setTool("")}><CalculatorPanel/></Modal>
+      <Modal title="Scratchpad" open={tool === "pad"} close={() => setTool("")}>
+        <textarea aria-label="Practice notes" value={notes} onChange={e => setNotes(e.target.value)} rows={9} maxLength={12000}/>
+      </Modal>
       <QuestionPanel question={question} response={responses[current]} dispatch={dispatch} number={index + 1} count={items.length}/>
+      {guided && !timed && (revealed.includes(current)
+        ? <section className="mt-3 rounded-xl bg-white p-4" role="status">
+            <strong>{responses[current].selectedOption === items[index].solution.correctOption ? "Correct" : "Correct answer " + items[index].solution.correctOption} · Answer locked</strong>
+            <p className="whitespace-pre-line">{items[index].solution.explanation}</p>
+          </section>
+        : <button disabled={!responses[current].selectedOption} onClick={() => setRevealed([...revealed,current])}>Check answer</button>)}
       <div className="my-4 flex flex-wrap gap-3">
         <button disabled={!index} onClick={() => visit(index - 1)}>Previous</button>
         <button disabled={index === items.length - 1} onClick={() => visit(index + 1)}>Next</button>
