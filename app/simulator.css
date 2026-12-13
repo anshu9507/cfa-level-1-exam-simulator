@@ -694,3 +694,16 @@
   }
 
 }
+
+.cfa-cbt .cb-choice label b, .cfa-cbt .cb-choice input { flex: none; white-space: nowrap; }
+.cfa-cbt .cb-choice label, .cfa-cbt .cb-choice span { min-width: 0; overflow-wrap: anywhere; }
+.cfa-cbt .cb-large .cb-stem, .cfa-cbt .cb-large .cb-choice label { font-size: 20px; line-height: 1.6; }
+.cfa-cbt header.sticky { position: sticky; top: 0; z-index: 20; }
+.cfa-cbt header.sticky a { color: white; }
+@media(max-width: 620px) {
+  .cfa-cbt header.sticky span { order: 3; width: 100%; font-size: 14px; }
+  .cfa-cbt header.sticky { gap: 4px; padding: 10px 14px; }
+  .cfa-cbt .cb-tools button { min-width: 90px; min-height: 42px; }
+  .cfa-cbt nav button { min-width: 44px; min-height: 44px; }
+  .cfa-cbt .cb-choice { align-items: center; }
+}
