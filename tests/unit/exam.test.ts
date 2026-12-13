@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateMockExams, generateMockForm } from "../../data/mockQuestions.ts";
+import { modules, practiceBank, pickSet, generateMockExams, generateMockForm } from "../../data/mockQuestions.ts";
 import { buildAnalytics, filterReview } from "../../lib/analytics.ts";
 import { advance, createSnapshot, restore, updateResponse, EMPTY } from "../../lib/session.ts";
 import { EXAM_RULES, MOCK_IDS, OPTION_IDS } from "../../types/exam.ts";
@@ -131,4 +131,33 @@ test("the break ends on time, clears the scratchpad and starts a fresh session",
   assert.ok(state.phase === "session" && state.session === 2);
   assert.equal(state.startedAtMs, end);
   assert.equal(state.deadlineMs, end + EXAM_RULES.sessionSeconds * 1000);
+});
+
+test("all modules have complete distinct practice items and favor unseen questions", () => {
+  assert.equal(modules.length, 93);
+  const prompts = new Set<string>();
+  for (const chapter of modules) {
+    const bank = practiceBank(chapter);
+    assert.ok(bank.length >= 32 && bank.length <= 48);
+    assert.equal(new Set(bank.map(item => item.question.difficulty)).size, 3);
+    const seen = Object.fromEntries(bank.slice(0, 10).map(item =>
+      [item.question.id, { correct: true, attempts: 1 }]));
+    const next = pickSet(bank, seen, 20, 1234);
+    assert.equal(next.length, 20);
+    assert.ok(next.every(item => !seen[item.question.id]));
+    for (const { question, solution } of bank) {
+      assert.equal(question.moduleId, chapter.moduleId);
+      assert.equal(solution.questionId, question.id);
+      assert.equal(new Set(Object.values(question.options)).size, 3);
+      assert.ok(question.options[solution.correctOption]);
+      for (const option of OPTION_IDS) assert.ok(solution.optionExplanations[option]);
+      prompts.add(question.stem + JSON.stringify(question.exhibits));
+    }
+  }
+  assert.equal(prompts.size, 3216);
+});
+
+test("mock prompts differ across the entire series", () => {
+  const { questions } = generateMockExams();
+  assert.equal(new Set(questions.map(q => q.stem + JSON.stringify(q.exhibits))).size, 1800);
 });
