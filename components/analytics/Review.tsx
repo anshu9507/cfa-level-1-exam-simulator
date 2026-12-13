@@ -51,6 +51,10 @@ function WorkedItem({ item }: { item: Row }) {
       </div>
       <div className="rounded-xl bg-slate-50 p-5">
         <h4 className="font-semibold">Step-by-step solution</h4>
+        <a className="text-sm text-teal-800 underline" target="_blank" rel="noreferrer"
+          href={"https://github.com/anshu9507/cfa-level-1-exam-simulator/issues/new?title=" + encodeURIComponent("Question review · " + question.id)}>
+          Report a question on GitHub
+        </a>
         {solution.keyRule && <p className="mt-3 break-words rounded-lg border border-slate-200 bg-white p-3 text-sm font-medium leading-6">{solution.keyRule}</p>}
         {solution.steps?.length ? <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 marker:font-semibold marker:text-teal-700">
           {solution.steps.map((step,i) => <li key={i}>{step}</li>)}</ol> :
