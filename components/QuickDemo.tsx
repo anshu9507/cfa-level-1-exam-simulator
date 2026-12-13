@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { mockQuestions, mockSolutions } from "../data/mockQuestions";
+import { mockQuestions, mockSolutions, modules, practiceBank } from "../data/mockQuestions";
 import { OPTION_IDS, TOPIC_NAMES, type OptionId } from "../types/exam";
 
 const questions = mockQuestions.slice(-10);
 
+function matchingChapter(id: string) {
+  return modules.find(m => practiceBank(m).some(i => i.question.id === id))?.chapter ?? "";
+}
 export default function QuickDemo() {
   const [answers, setAnswers] = useState<OptionId[]>([]);
   const [index, setIndex] = useState(0);
@@ -48,7 +51,7 @@ export default function QuickDemo() {
             <h1 className="text-2xl font-bold">Demo complete · {score}/10</h1>
             <p className="my-3">One question per topic. Use the chapter drills to revisit missed concepts.</p>
             {questions.map((item, i) => <p className="mb-2" key={item.id}>
-              {answers[i] === mockSolutions.find(solution => solution.questionId === item.id)?.correctOption ? "✓" : "Review"} · {item.chapter}
+              {answers[i] === mockSolutions.find(solution => solution.questionId === item.id)?.correctOption ? "✓" : "Review"} · <a className="underline" href={"?chapter=" + encodeURIComponent(matchingChapter(item.id))}>{matchingChapter(item.id)}</a>
             </p>)}
             <a className="mt-5 inline-block font-semibold text-teal-800 underline" href="?">Choose a practice session</a>
           </>}

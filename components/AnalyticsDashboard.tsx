@@ -19,6 +19,14 @@ function ReportView({ report, title, exam }: { report: Report; title: string; ex
   const [scope, setScope] = useState<Scope>({ filter:"All" });
   const [revision, setRevision] = useState(0);
   const [nextMock, setNextMock] = useState(exam?.id ?? MOCK_IDS[0]);
+  const [notice, setNotice] = useState("");
+  function retry(group: "Incorrect" | "Skipped" | "Flagged") {
+    const ids = report.rows.filter(r => group === "Flagged" ? r.flagged : r.outcome === group).map(r => r.id);
+    try {
+      sessionStorage.setItem("exam-lab:retry", JSON.stringify(ids));
+      window.location.assign("?retry=" + Date.now());
+    } catch { setNotice("Enable session storage to start a retry."); }
+  }
   const anchor = useRef<HTMLElement>(null);
   function change(selection: Scope) {
     setScope(selection);
@@ -44,24 +52,29 @@ function ReportView({ report, title, exam }: { report: Report; title: string; ex
         </div>
         <div className="flex flex-wrap gap-3">
           <a className="underline" href="?">All tests</a>
-          <button className={action} onClick={() => open({filter:"Incorrect"})}>Review mistakes <ArrowDown size={16}/></button>
+          {!!report.overall.incorrect && <button className={action} onClick={() => open({filter:"Incorrect"})}>Review mistakes <ArrowDown size={16}/></button>}
           <button className={button} onClick={() => open({filter:"All"})}>All solutions</button>
         </div>
       </div>
     </header>
     <div className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-8">
       <Summary report={report}/>
+      <div className="flex flex-wrap gap-3">
+        {!!report.overall.incorrect && <button className={action} onClick={() => retry("Incorrect")}>Retry incorrect ({report.overall.incorrect})</button>}
+        {!!report.overall.skipped && <button className={button} onClick={() => retry("Skipped")}>Practise skipped ({report.overall.skipped})</button>}
+        {!!report.flagged && <button className={button} onClick={() => retry("Flagged")}>Redo flagged ({report.flagged})</button>}
+        {notice && <p role="status">{notice}</p>}
+      </div>
       <div className="text-sm leading-6 text-slate-600">
-        <p>70% is a practice benchmark. CFA Institute sets the official passing standard separately. The percentile uses a simulated distribution.</p>
+        <p>70% is a practice benchmark. CFA Institute sets the official passing standard separately. Topic and chapter ratings require at least five attempted questions.</p>
         <details className="mt-1">
           <summary className="cursor-pointer font-semibold text-teal-800">How this report is calculated</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Score counts all questions. Accuracy counts only attempted questions. A dash means there is no sample.</li>
             <li>Pass starts at 70%. Borderline is 60% to below 70%. Needs Improvement is below 60%. Thresholds use unrounded values.</li>
-            <li>Simulated percentile = 100 / (1 + exp((65 − score %) / 7)), rounded to a whole number. This illustrative model has a median of 65%. No candidate records are used.</li>
             <li>Elapsed time excludes the break. Topic averages divide total focused time by visited questions. Flagged conversion includes unanswered flags.</li>
             <li>Priority uses the midpoint of each <a className="underline" href="https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-i-exam" target="_blank" rel="noreferrer">2026 Level I weight range</a>, then the lower chapter score. Weights do not change marks.</li>
-            <li>Mocks mix generated concept drills and variations on 30 worked cases. Familiarity with repeated concepts may raise later scores.</li>
+            <li>Mocks use separate prompts. Exercises share underlying ideas. Familiarity with repeated concepts may raise later scores.</li>
           </ul>
         </details>
       </div>
