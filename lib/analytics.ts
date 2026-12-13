@@ -106,8 +106,9 @@ export function buildAnalytics({ attempt, exam, questions, solutions }: Analytic
     return {
       total, correct, incorrect, skipped, answered, visited, time, avg, score, accuracy,
       traps: traps.length, excess,
-      strong: accuracy !== null && accuracy > 75 && avg !== null && avg <= PACE && answered / total >= 0.8,
-      priority: accuracy !== null && accuracy < 60,
+      insufficient: answered < 5,
+      strong: answered >= 5 && accuracy !== null && accuracy > 75 && avg !== null && avg <= PACE && answered / total >= 0.8,
+      priority: answered >= 5 && accuracy !== null && accuracy < 60,
       lowCoverage: answered / total < 0.8,
     };
   }
@@ -134,7 +135,7 @@ export function buildAnalytics({ attempt, exam, questions, solutions }: Analytic
   const priorities = ranked.filter(c => c.priority);
   const strong = ranked.filter(c => c.strong);
   const remaining = ranked.filter(c => !c.strong && !c.priority);
-  const band = overall.score >= TARGET ? "Pass" : overall.score >= 60 ? "Borderline" : "Needs Improvement";
+  const band = overall.insufficient ? "Insufficient data" : overall.score >= TARGET ? "Pass" : overall.score >= 60 ? "Borderline" : "Needs Improvement";
   const percentile = Math.round(100 / (1 + Math.exp((65 - overall.score) / 7)));
   return {
     rows, overall, topics, chapters, priorities, strong, remaining, elapsed, allotted, band,
@@ -153,6 +154,7 @@ export type OpenReview = (scope: Scope) => void;
 
 export function areaAdvice(chapter: Chapter) {
   if (chapter.answered === 0) return `Start with ${chapter.skipped} unanswered items. Work through the solution after making a first attempt.`;
+  if (chapter.insufficient) return "Answer at least " + (5 - chapter.answered) + " more in a larger set before judging mastery.";
   if (chapter.traps > 0) return `Redo the ${chapter.traps} time ${chapter.traps === 1 ? "trap" : "traps"} first. At 60s, check the approach. Flag and move on at 90s.`;
   if (chapter.priority) return `Redo ${chapter.incorrect} missed ${chapter.incorrect === 1 ? "item" : "items"} without notes. Explain each rejected choice before checking the key.`;
   if (chapter.lowCoverage) return `Finish the ${chapter.skipped} skipped ${chapter.skipped === 1 ? "question" : "questions"} before judging this chapter.`;
