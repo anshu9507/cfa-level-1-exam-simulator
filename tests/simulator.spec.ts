@@ -1,3 +1,4 @@
+import { modules, practiceBank } from "../data/mockQuestions.ts";
 import { expect, test } from "@playwright/test";
 
 test("an answer survives reload and the first session locks after submission", async ({ page }) => {
@@ -42,21 +43,28 @@ test("an untimed chapter opens a worked solution", async ({ page }) => {
 test("an incorrect drill can be retried until solved", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("searchbox").fill("Return statistics");
-  await page.getByLabel("Difficulty").selectOption("easy");
-  await page.getByLabel("Questions", { exact: true }).selectOption("0");
+  await page.getByRole("combobox", { name: "Difficulty" }).selectOption("easy");
+  await page.getByRole("combobox", { name: "Questions", exact: true }).selectOption("0");
   await page.getByRole("button", { name: "Timed", exact: true }).click();
   await expect(page.getByText("Question 1 of 8")).toBeVisible();
-  for (const answer of ["A", "B", "C"]) {
-    await page.getByRole("radio").nth(answer.charCodeAt(0) - 65).check();
+  const bank = practiceBank(modules.find(m => m.chapter === "Return statistics")!);
+  const stem = await page.locator(".cb-stem").innerText();
+  const { solution } = bank.find(item => item.question.stem === stem)!;
+  const right = ["A", "B", "C"].indexOf(solution.correctOption);
+
+  async function submit(option: number) {
+    await page.getByRole("radio").nth(option).check();
     await page.getByRole("button", { name: "Submit set" }).click();
     await page.getByRole("button", { name: "Confirm submission" }).click();
     await expect(page.getByText("Performance report", {exact:true})).toBeVisible();
     await page.goto("/");
-    const filter = page.getByRole("checkbox", {name:/Mistakes only/});
-    await filter.check();
-    if (await page.getByText("No mistakes to retry yet.").isVisible()) break;
-    await page.getByRole("button", {name:"Untimed", exact:true}).click();
-    await expect(page.getByText("Question 1 of 1", {exact:true})).toBeVisible();
+    await page.getByRole("checkbox", {name:/Mistakes only/}).check();
   }
+
+  await submit((right + 1) % 3);
+  await page.getByRole("button", {name:"Untimed", exact:true}).click();
+  await expect(page.getByText("Question 1 of 1", {exact:true})).toBeVisible();
+  await expect(page.locator(".cb-stem")).toHaveText(stem);
+  await submit(right);
   await expect(page.getByText("No mistakes to retry yet.")).toBeVisible();
 });
