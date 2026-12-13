@@ -24,7 +24,7 @@ export default function StudyMenu() {
           <span className="text-sm text-slate-600">Untimed · Instant explanations · No sign-up</span>
         </div>
         {window.location.hostname === "anshu9507.github.io" && (
-          <a className="mt-4 inline-block text-sm text-teal-800 underline" href="./exam-lab.html" download>Download offline HTML</a>
+          <a className="mt-4 inline-block text-sm text-teal-800 underline" href="./exam-lab.zip">Download offline ZIP</a>
         )}
         <section className="my-8 rounded-2xl bg-slate-900 p-6 text-white">
           <h2 className="text-xl font-semibold">Full mock exam</h2>
