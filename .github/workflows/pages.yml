@@ -1,0 +1,77 @@
+name: Publish Exam Lab
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exam-lab-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - name: Verify offline app and capture previews
+        run: |
+          cp dist/exam-lab.html dist/index.html
+          cd dist && zip exam-lab.zip exam-lab.html && cd ..
+          node --input-type=module <<'JS'
+          import { chromium, expect } from "@playwright/test";
+          import { pathToFileURL } from "node:url";
+          const browser = await chromium.launch();
+          const page = await browser.newPage({ viewport: { width: 1280, height: 840 } });
+          const url = pathToFileURL("dist/index.html").href;
+          await page.context().setOffline(true);
+          await page.goto(url);
+          await page.getByText("Try 10 questions").click();
+          for (let i = 1; i <= 10; i++) {
+            await page.getByRole("button", {name: /^A\./}).click();
+            await page.getByText(i === 10 ? "See results" : "Next question", {exact:true}).click();
+          }
+          await expect(page.getByRole("heading", {name:/Demo complete/})).toBeVisible();
+          await page.goto(url + "?mock=mock-01");
+          await page.getByRole("radio").first().check();
+          await page.getByText("Flag for Review", {exact:true}).click();
+          await page.screenshot({path:"dist/exam.png"});
+          for (let i = 1; i < 12; i++) {
+            await page.getByRole("button",{name:"Next",exact:true}).click();
+            await page.getByRole("radio").nth(i % 3).check();
+          }
+          for (let i = 0; i < 2; i++) {
+            await page.getByText("Submit Session",{exact:true}).click();
+            await page.getByText("Confirm submission",{exact:true}).click();
+            if (!i) await page.getByText("Resume Session 2 Now").click();
+          }
+          await page.getByText("Performance report",{exact:true}).waitFor();
+          await page.locator(".recharts-surface").first().waitFor();
+          await page.screenshot({path:"dist/report.png"});
+          await browser.close();
+          JS
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
