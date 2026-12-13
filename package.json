@@ -1,0 +1,41 @@
+{
+  "name": "cfa-exam-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A two-session Level I practice exam with a financial calculator and chapter-level review.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
+    "build:offline": "node scripts/build-offline.mjs",
+    "format": "prettier --write .",
+    "check": "npm test && npm run typecheck && npm run build && npm run build:offline"
+  },
+  "dependencies": {
+    "lucide-react": "^0.562.0",
+    "next": "^16.1.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-is": "^19.2.3",
+    "recharts": "^3.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.9.3",
+    "postcss": "^8.5.6",
+    "esbuild": "^0.25.10",
+    "prettier": "^3.6.2"
+  },
+  "type": "module"
+}
