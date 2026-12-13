@@ -25,6 +25,7 @@ export function SessionScreen({ exam, snapshot, bank, dispatch, title, offline }
   exam: MockExam; snapshot: Snapshot; bank: Map<QuestionId, Question>; dispatch: Dispatch; title: ReactNode; offline: boolean;
 }) {
   const [tool, setTool] = useState<Tool>(null);
+  const [large,setLarge] = useState(false);
   const { attempt, notices } = snapshot;
   const { state, responses } = attempt;
   if (state.phase !== "session") return null;
@@ -72,10 +73,15 @@ export function SessionScreen({ exam, snapshot, bank, dispatch, title, offline }
     <div className="cb-tools cb-row cb-wrap">
       <button onClick={() => setTool("calculator")}><Calculator />Calculator</button>
       <button onClick={() => setTool("notes")}><NotebookPen />Scratchpad</button>
+      <button aria-pressed={large} onClick={() => setLarge(!large)}>Larger text</button>
+      {document.fullscreenEnabled && <button onClick={() => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen().catch(() => {});
+      }}>Toggle fullscreen</button>}
       <button className="cb-compact" onClick={() => setTool("grid")}><Grid3X3 />Navigator</button>
       <span className="cb-row cb-muted cb-wide"><ShieldCheck />{offline ? "In memory only" : "Autosave on"} · Tab switches: {snapshot.switches}</span>
     </div>
-    <div className="cb-layout">
+    <div className={large ? "cb-layout cb-large" : "cb-layout"}>
       <QuestionPanel
         key={id}
         question={question}
