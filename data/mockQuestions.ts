@@ -1,3 +1,4 @@
+import { studyNotes } from "./concepts.ts";
 import { EXAM_RULES, MOCK_IDS, TOPIC_NAMES } from "../types/exam.ts";
 import type {
   Choices, ContentRelease, Curriculum, CurriculumTopic, LearningModule,
@@ -86,11 +87,98 @@ const originals = templates.map((_, i) => buildItem(i, 0));
 export const mockQuestions: readonly TaggedQuestion[] = originals.map(item => item.question);
 export const mockSolutions: readonly WorkedSolution[] = originals.map(item => item.solution);
 
+
+// Link each worked case to its companion module in studyNotes.
+const caseModules = [
+  91, 93, 2, 1, 18, 19, 37, 32, 25, 23, 46, 40, 57, 55, 67, 69,
+  77, 79, 83, 84, 93, 4, 13, 29, 24, 42, 52, 74, 79, 84,
+];
+
+function readModules() {
+  let topic: TopicId;
+  return studyNotes.trim().split(/\r?\n\r?\n/).map((block, index) => {
+    const lines = block.split(/\r?\n/);
+    if (lines[0].startsWith("#")) topic = lines.shift()!.slice(1) as TopicId;
+    const chapter = lines.shift()!;
+    const facts = lines.map(line => {
+      const [term, clue] = line.split("|");
+      if (!term || !clue) throw new Error("Incomplete concept in " + chapter);
+      return { term, clue };
+    });
+    if (facts.length !== 8 || !TOPIC_NAMES[topic]) throw new Error("Invalid module " + chapter);
+    const number = index + 1;
+    const moduleId: ModuleId = `lm:${topic}:module-${number}`;
+    return { number, topic, moduleId, chapter, facts };
+  });
+}
+
+export const modules = readModules();
+type Module = typeof modules[number];
+
+function conceptItem(module: Module, slot: number): Item {
+  const { facts, topic, chapter, moduleId, number } = module;
+  const id: QuestionId = `q:${topic}:module-${number}:drill-${slot}`;
+  const seed = 137 * number + slot;
+  const index = slot % facts.length;
+  const first = facts[index];
+  const pair = slot >= 16;
+  const reverse = slot >= 8 && !pair;
+  const second = facts[(index + (slot < 24 ? 1 : 3)) % facts.length];
+  const others = shuffled(facts.filter(f => f !== first && (!pair || f !== second)), seed);
+  const explain = (f: typeof first) => f.term + " — " + f.clue + ".";
+  const steps: NonEmpty<string> = pair
+    ? [explain(first), explain(second)]
+    : [explain(first), "Rule out “" + others[0].term + "” because it refers to " + others[0].clue + "."];
+  const stem = pair
+    ? `Match these observations in order. (1) ${first.clue}. (2) ${second.clue}. Which pair fits both?`
+    : reverse ? `For the topic “${chapter}”, which description best matches “${first.term}”?`
+    : `Which concept best describes ${first.clue}?`;
+  const choices = pair ? [
+    [first.term + " / " + second.term, steps.join(" ")],
+    [(slot % 3 ? second.term : first.term) + " / " + others[0].term, "The second match fails. " + explain(others[0])],
+    [others[1].term + " / " + (slot % 2 ? first.term : others[0].term), "The first match fails. " + explain(others[1])],
+  ] : [first, ...others.slice(0, 2)].map(f => [reverse ? f.clue : f.term, explain(f)]);
+  const [a, b, c] = shuffled(choices, seed * 31);
+  const question = {
+    id, sourceId: id, variant: 0, topicId: topic, moduleId, chapter, stem,
+    difficulty: pair ? "hard" : reverse ? "medium" : "easy",
+    options: { A: a[0], B: b[0], C: c[0] },
+  } as TaggedQuestion;
+  return { question, solution: {
+    questionId: id, correctOption: a === choices[0] ? "A" : b === choices[0] ? "B" : "C",
+    keyRule: chapter, steps, explanation: steps.join(" "),
+    optionExplanations: { A: a[1], B: b[1], C: c[1] },
+  }};
+}
+
+function workedCase(index: number, variant: number): Item {
+  const item = buildItem(index, variant);
+  const { moduleId, chapter, topic } = modules[caseModules[index] - 1];
+  if (topic !== item.question.topicId) throw new Error("Case topic mismatch");
+  return { ...item, question: { ...item.question, chapter, moduleId } as TaggedQuestion };
+}
+
+export function practiceBank(module: Module) {
+  const drills = Array.from({ length: 32 }, (_, slot) => conceptItem(module, slot));
+  const cases = caseModules.flatMap((number, index) => number === module.number
+    ? Array.from({ length: 8 }, (_, variant) => workedCase(index, variant)) : []);
+  return [...drills, ...cases];
+}
+
+export type Progress = Record<string, { correct: boolean; attempts: number }>;
+
+export function pickSet(bank: Item[], progress: Progress, size: number, seed: number) {
+  // Shuffle ties before sorting so unseen items come first and repeats rotate fairly.
+  return shuffled(bank, seed)
+    .sort((a, b) => (progress[a.question.id]?.attempts ?? 0) - (progress[b.question.id]?.attempts ?? 0))
+    .slice(0, size);
+}
+
 const topics: readonly TopicId[] = [...EXAM_RULES.topics[1], ...EXAM_RULES.topics[2]];
 
 /** Build chapters by module ID. Append further questions to an existing module
  * by passing a larger question bank. Empty topics are rejected by design. */
-export function generateChapterTests(bank: readonly (Question & { readonly chapter?: string })[] = mockQuestions): Curriculum {
+export function generateChapterTests(bank: readonly (Question & { readonly chapter?: string })[] = modules.flatMap(m => practiceBank(m).map(item => item.question))): Curriculum {
   const seen = new Set<QuestionId>();
   const entries = topics.map(topic => {
     const groups = new Map<ModuleId, { title: string; ids: QuestionId[] }>();
@@ -147,12 +235,17 @@ function makeSession<S extends SessionNumber>(
   const ids: QuestionId<SessionTopic<S>>[] = [];
   for (const topic of EXAM_RULES.topics[session]) {
     const indices = templates.flatMap((t, i) => t.topic === topic ? [i] : []);
+    const chapters = modules.filter(m => m.topic === topic);
     const count = MOCK_COUNTS[topic];
-    if (!indices.length || count < indices.length) throw new Error(`Invalid allocation for ${topic}`);
+    // Ethics needs 120 extra cases beyond its 160 concept drills across ten forms.
+    const cases = topic === "ethics" ? 12 : Math.ceil(count / 3);
+    const slots = shuffled(Array.from({ length: 32 }, (_, i) => i), 301);
     for (let j = 0; j < count; j++) {
-      const index = indices[j % indices.length]!;
-      const variant = mockIndex * Math.ceil(count / indices.length) + Math.floor(j / indices.length);
-      const item = variant === 0 ? originals[index]! : buildItem(index, variant);
+      const offset = mockIndex * (count - cases) + j - cases;
+      const caseOffset = mockIndex * cases + j;
+      const item = j < cases
+        ? workedCase(indices[caseOffset % indices.length], Math.floor(caseOffset / indices.length))
+        : conceptItem(chapters[offset % chapters.length], slots[Math.floor(offset / chapters.length)]);
       if (item.question.topicId !== topic) throw new Error("Session topic mismatch.");
       items.push(item);
       ids.push(item.question.id as QuestionId<SessionTopic<S>>);
@@ -168,7 +261,7 @@ function makeSession<S extends SessionNumber>(
   };
 }
 
-export const releaseVersion = "2026.practice.2";
+export const releaseVersion = "2026.practice.3";
 
 function assembleMock<M extends MockId>(id: M, items: Item[]): MockExam<M> {
   const index = MOCK_IDS.indexOf(id);
@@ -191,12 +284,7 @@ export function generateMockForm(id: MockId) {
   };
 }
 
-/**
- * Generate on demand. Variant zero is the original in both practice and mock 01.
- * Every other slot gets its own response ID and a recalculated answer key.
- * The forms repeat 30 underlying concepts. Use them for practice and UI testing.
- * Bump the release version whenever content, ordering or generation changes.
- */
+/** Forms share concepts but never reuse a response ID across the series. */
 export function generateMockExams(): MockRelease {
   const items: Item[] = [];
   const entries = MOCK_IDS.map(id => [id, assembleMock(id, items)] as const);
