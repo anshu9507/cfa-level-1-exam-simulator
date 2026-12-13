@@ -1,8 +1,26 @@
-# Level I Exam Lab
+# CFA Level I Exam Simulator
 
-A browser-based CFA Level I practice simulator built with Next.js, React, TypeScript, Tailwind CSS, Lucide and Recharts. Take a timed mock or try a single chapter, then review how accuracy and pacing varied by topic.
+[![Live demo](https://img.shields.io/badge/Live_demo-10_questions-087F72?style=for-the-badge)](https://anshu9507.github.io/cfa-level-1-exam-simulator/?demo) [![Full simulator](https://img.shields.io/badge/Open_simulator-102E49?style=for-the-badge)](https://anshu9507.github.io/cfa-level-1-exam-simulator/) [![Offline](https://img.shields.io/badge/Offline_ZIP-475569?style=for-the-badge)](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam-lab.zip)
 
-## Run locally
+Start with **[10 untimed questions](https://anshu9507.github.io/cfa-level-1-exam-simulator/?demo)**, one per topic. Pick an answer to see why each choice is right or wrong. No installation, login or payment is required.
+
+| Practice mode | What to expect |
+| --- | --- |
+| Quick demo | 10 questions with instant explanations |
+| Chapter drills | 30 chapters, untimed or 90 seconds per question |
+| Full mocks | 10 forms with two timed sessions, calculator, scratchpad and detailed reports |
+
+**Offline practice** — [Download the ZIP](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam-lab.zip), extract it and open `exam-lab.html` in your browser. To download the HTML directly, use **Download offline HTML** on the [live site](https://anshu9507.github.io/cfa-level-1-exam-simulator/). Progress stays in your browser.
+
+## Inside the simulator
+
+| Timed session | Performance report |
+| --- | --- |
+| ![Mock exam with question navigation](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam.png) | ![Example report from a partially completed mock](https://anshu9507.github.io/cfa-level-1-exam-simulator/report.png) |
+
+## Development setup
+
+Built with Next.js, React, TypeScript, Tailwind CSS, Lucide and Recharts. GitHub Actions builds the same React interface into a static page, checks the demo offline and captures both previews before deployment.
 
 Use Node.js 24 and npm. The app runs without an account, database or API key.
 
@@ -70,8 +88,8 @@ Use the local web server for dependable progress recovery. Browser rules for loc
 
 ## Content and scope
 
-The question bank contains **20 original templates**, two per topic. The generator varies inputs, scenarios and choice order across 1,800 question slots. Some concepts and wording repeat. Chapter practice covers the 20 included chapters. The four-topic and six-topic session split is a custom study format.
+The question bank contains **30 original templates**, three per topic. The generator varies inputs, scenarios and choice order across 1,800 question slots. Some concepts and wording repeat. Chapter practice covers the 30 included chapters. The four-topic and six-topic session split is a custom study format.
 
-To change a question, edit its template in `data/topics/`, keeping each choice paired with its explanation. The current allocation expects two templates per topic. If you change this count, update `makeSession` and its tests together. Bump `releaseVersion` whenever answers or ordering change so previous attempts retain a distinct storage key.
+To change a question, edit its template in `data/topics/`, keeping each choice paired with its explanation. The demo uses the final ten templates, one per topic. Keep these together when extending the bank. Bump `releaseVersion` whenever answers or ordering change so previous attempts retain a distinct storage key.
 
 This is a self-study tool. Answer keys and timestamps live in the browser and can be inspected or modified. It is unsuitable for proctored assessments. This independent project has no affiliation with CFA Institute.
