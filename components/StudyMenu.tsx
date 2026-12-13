@@ -19,6 +19,13 @@ export default function StudyMenu() {
       <div className="mx-auto max-w-4xl">
         <p className="text-sm font-semibold uppercase tracking-widest text-teal-700">Level I Exam Lab</p>
         <h1 className="my-3 text-3xl font-bold tracking-tight">Choose a practice session</h1>
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          <a href="?demo" className="rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800">Try 10 questions</a>
+          <span className="text-sm text-slate-600">Untimed · Instant explanations · No sign-up</span>
+        </div>
+        {window.location.hostname === "anshu9507.github.io" && (
+          <a className="mt-4 inline-block text-sm text-teal-800 underline" href="./exam-lab.html" download>Download offline HTML</a>
+        )}
         <section className="my-8 rounded-2xl bg-slate-900 p-6 text-white">
           <h2 className="text-xl font-semibold">Full mock exam</h2>
           <p className="mt-2 text-slate-200">Two 135-minute sessions of 90 questions each, with an optional 30-minute break.</p>
@@ -40,7 +47,7 @@ export default function StudyMenu() {
               New attempt
             </button>
           </div>
-          <p className="text-sm text-slate-300">Mocks reuse 20 question templates. You can resume saved attempts on this device. Timers keep running when the tab closes.</p>
+          <p className="text-sm text-slate-300">Mocks reuse 30 question templates. You can resume saved attempts on this device. Timers keep running when the tab closes.</p>
         </section>
         <AttemptHistory />
         <h2 className="text-xl font-semibold">Chapter practice</h2>

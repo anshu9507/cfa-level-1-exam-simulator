@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { validRun } from "../lib/attempts";
+import QuickDemo from "./QuickDemo";
 import StudyMenu from "./StudyMenu";
 import AnalyticsDashboard from "./AnalyticsDashboard";
 import ExamSimulator from "./ExamSimulator";
@@ -49,6 +50,7 @@ export default function ExamApp() {
 
   if (!query) return <p role="status" className="p-8">Opening practice…</p>;
 
+  if (query.has("demo")) return <QuickDemo />;
   const mock = MOCK_IDS.find(id => id === query.get("mock"));
   if (!mock) return <StudyMenu />;
 
