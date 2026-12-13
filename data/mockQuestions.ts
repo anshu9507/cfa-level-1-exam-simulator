@@ -6,7 +6,11 @@ import type {
   SessionTopic, Solution, TopicId,
 } from "../types/exam.ts";
 
-import { templates } from "./topics/index.ts";
+import { templates as core } from "./topics/index.ts";
+
+import { extension } from "./additionalQuestions.ts";
+
+const templates = [...core, ...extension];
 
 export type TaggedQuestion = Question & {
   readonly chapter: string;
@@ -144,10 +148,10 @@ function makeSession<S extends SessionNumber>(
   for (const topic of EXAM_RULES.topics[session]) {
     const indices = templates.flatMap((t, i) => t.topic === topic ? [i] : []);
     const count = MOCK_COUNTS[topic];
-    if (indices.length !== 2 || count % 2 !== 0) throw new Error(`Invalid allocation for ${topic}`);
+    if (!indices.length || count < indices.length) throw new Error(`Invalid allocation for ${topic}`);
     for (let j = 0; j < count; j++) {
-      const index = indices[j % 2]!;
-      const variant = mockIndex * (count / 2) + Math.floor(j / 2);
+      const index = indices[j % indices.length]!;
+      const variant = mockIndex * Math.ceil(count / indices.length) + Math.floor(j / indices.length);
       const item = variant === 0 ? originals[index]! : buildItem(index, variant);
       if (item.question.topicId !== topic) throw new Error("Session topic mismatch.");
       items.push(item);
@@ -164,7 +168,7 @@ function makeSession<S extends SessionNumber>(
   };
 }
 
-export const releaseVersion = "2026.practice.1";
+export const releaseVersion = "2026.practice.2";
 
 function assembleMock<M extends MockId>(id: M, items: Item[]): MockExam<M> {
   const index = MOCK_IDS.indexOf(id);
@@ -190,7 +194,7 @@ export function generateMockForm(id: MockId) {
 /**
  * Generate on demand. Variant zero is the original in both practice and mock 01.
  * Every other slot gets its own response ID and a recalculated answer key.
- * The forms repeat 20 underlying concepts. Use them for practice and UI testing.
+ * The forms repeat 30 underlying concepts. Use them for practice and UI testing.
  * Bump the release version whenever content, ordering or generation changes.
  */
 export function generateMockExams(): MockRelease {
