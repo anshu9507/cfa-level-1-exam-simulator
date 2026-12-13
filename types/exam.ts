@@ -11,15 +11,15 @@ export const MOCK_IDS = [
 ] as const;
 
 export const EXAM_RULES = {
-  format: "custom-4-6",
+  format: "level-i-2026",
   questionsPerSession: 90,
   sessionSeconds: 8100, // 135 minutes
   breakSeconds: 1800,   // 30 minutes maximum
   breakOptional: true,
   topics: {
-    1: ["ethics", "quant", "economics", "fsa"],
+    1: ["ethics", "quant", "economics", "fsa", "corporate-issuers"],
     2: [
-      "corporate-issuers", "equity", "fixed-income",
+      "equity", "fixed-income",
       "derivatives", "alternatives", "portfolio-management",
     ],
   },
