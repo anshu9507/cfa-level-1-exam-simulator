@@ -7,7 +7,7 @@ Start with **[10 untimed questions](https://anshu9507.github.io/cfa-level-1-exam
 | Practice mode | What to expect |
 | --- | --- |
 | Quick demo | 10 questions with instant explanations |
-| Chapter drills | 30 chapters, untimed or 90 seconds per question |
+| Chapter drills | 93 chapters · 10, 20, 30 or all available questions · timed or untimed |
 | Full mocks | 10 forms with two timed sessions, calculator, scratchpad and detailed reports |
 
 **Offline practice** — [Download the ZIP](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam-lab.zip), extract it and open `exam-lab.html` in your browser. The same ZIP is available from the simulator home screen. Progress stays in your browser.
@@ -88,7 +88,11 @@ Use the local web server for dependable progress recovery. Browser rules for loc
 
 ## Content and scope
 
-The question bank contains **30 original templates**, three per topic. The generator varies inputs, scenarios and choice order across 1,800 question slots. Some concepts and wording repeat. Chapter practice covers the 30 included chapters. The four-topic and six-topic session split is a custom study format.
+Chapter practice covers 93 modules in the 2026 outline. Each module has eight concept pairs, used to generate eight identification, eight reverse and sixteen paired drills. Thirty worked templates add eight variants each. That gives **3,216 practice items**, including repeated concepts and calculations. These are independent study exercises, not official exam questions or complete coverage of every learning outcome.
+
+Choose a difficulty, set size and timing. Smaller pools use all available matches. Unseen questions come first. Submitted answers update chapter progress on this device. Use **Mistakes only** to retry missed questions. A correct retry clears that question. Skips leave progress unchanged.
+
+The ten mocks draw 1,800 distinct prompts from overlapping study material. Similar concepts and calculation methods recur. The four-topic and six-topic session split is a custom study format. The new mock version starts fresh so prior answers are never scored against changed content.
 
 To change a question, edit its template in `data/topics/`, keeping each choice paired with its explanation. The demo uses the final ten templates, one per topic. Keep these together when extending the bank. Bump `releaseVersion` whenever answers or ordering change so previous attempts retain a distinct storage key.
 
