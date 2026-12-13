@@ -10,7 +10,7 @@ Start with **[10 untimed questions](https://anshu9507.github.io/cfa-level-1-exam
 | Chapter drills | 30 chapters, untimed or 90 seconds per question |
 | Full mocks | 10 forms with two timed sessions, calculator, scratchpad and detailed reports |
 
-**Offline practice** — [Download the ZIP](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam-lab.zip), extract it and open `exam-lab.html` in your browser. To download the HTML directly, use **Download offline HTML** on the [live site](https://anshu9507.github.io/cfa-level-1-exam-simulator/). Progress stays in your browser.
+**Offline practice** — [Download the ZIP](https://anshu9507.github.io/cfa-level-1-exam-simulator/exam-lab.zip), extract it and open `exam-lab.html` in your browser. The same ZIP is available from the simulator home screen. Progress stays in your browser.
 
 ## Inside the simulator
 
