@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@source "../components";
+
+body {
+  margin: 0;
+}
+
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #0d9488;
+  outline-offset: 3px;
+}
