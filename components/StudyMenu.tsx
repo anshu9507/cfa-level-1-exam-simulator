@@ -1,16 +1,13 @@
 import AttemptHistory from "./AttemptHistory";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { generateChapterTests, mockQuestions } from "../data/mockQuestions";
+import { type practiceBank } from "../data/mockQuestions";
 import { MOCK_IDS, type MockId } from "../types/exam";
-import ChapterPractice from "./ChapterPractice";
-
-const curriculum = generateChapterTests();
-const topics = Object.values(curriculum.topics);
+import ChapterPractice, { ChapterMenu } from "./ChapterPractice";
 
 export default function StudyMenu() {
   const [mock, setMock] = useState<MockId>(MOCK_IDS[0]);
-  const [practice, setPractice] = useState<{ index: number; timed: boolean } | null>(null);
+  const [practice, setPractice] = useState<{ items: ReturnType<typeof practiceBank>; timed: boolean } | null>(null);
 
   if (practice) return <ChapterPractice {...practice} />;
 
@@ -47,28 +44,10 @@ export default function StudyMenu() {
               New attempt
             </button>
           </div>
-          <p className="text-sm text-slate-300">Mocks reuse 30 question templates. You can resume saved attempts on this device. Timers keep running when the tab closes.</p>
+          <p className="text-sm text-slate-300">Mocks mix concept drills with worked cases. Concepts repeat across forms. You can resume saved attempts on this device. Timers keep running when the tab closes.</p>
         </section>
         <AttemptHistory />
-        <h2 className="text-xl font-semibold">Chapter practice</h2>
-        <p className="my-2 text-slate-600">One worked question per chapter. Try it untimed or with a 90-second limit.</p>
-        {topics.map(topic => (
-          <details key={topic.id} className="border-b border-slate-200 py-4">
-            <summary className="cursor-pointer font-semibold">{topic.title}</summary>
-            {topic.modules.map(chapter => {
-              const index = mockQuestions.findIndex(question => question.moduleId === chapter.id);
-              return (
-                <div key={chapter.id} className="mt-3 flex flex-wrap items-center gap-4">
-                  <span className="mr-auto">{chapter.title}</span>
-                  {[false, true].map(timed => (
-                    <button key={String(timed)} className="rounded-lg border border-teal-700 px-3 py-2 text-sm text-teal-800 hover:bg-teal-50"
-                      onClick={() => setPractice({ index, timed })}>{timed ? "Timed" : "Untimed"}</button>
-                  ))}
-                </div>
-              );
-            })}
-          </details>
-        ))}
+        <ChapterMenu start={(items, timed) => { setPractice({ items, timed }); window.scrollTo(0, 0); }} />
         <p className="mt-8 text-sm text-slate-500">Independent study project. No affiliation with CFA Institute.</p>
       </div>
     </main>

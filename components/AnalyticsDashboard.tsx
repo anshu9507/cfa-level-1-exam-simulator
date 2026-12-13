@@ -61,7 +61,7 @@ function ReportView({ report, title, exam }: { report: Report; title: string; ex
             <li>Simulated percentile = 100 / (1 + exp((65 − score %) / 7)), rounded to a whole number. This illustrative model has a median of 65%. No candidate records are used.</li>
             <li>Elapsed time excludes the break. Topic averages divide total focused time by visited questions. Flagged conversion includes unanswered flags.</li>
             <li>Priority uses the midpoint of each <a className="underline" href="https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-i-exam" target="_blank" rel="noreferrer">2026 Level I weight range</a>, then the lower chapter score. Weights do not change marks.</li>
-            <li>The mock series varies 30 original templates. Familiarity with repeated concepts may raise later scores.</li>
+            <li>Mocks mix generated concept drills and variations on 30 worked cases. Familiarity with repeated concepts may raise later scores.</li>
           </ul>
         </details>
       </div>
